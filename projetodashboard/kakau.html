@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle Financeiro - Kakau</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f0f2f5; }
+        .dark body { background-color: #111827; }
+        .dark .dark-mode-card { background-color: #1f2937; }
+        .dark .dark-mode-text { color: #d1d5db; }
+        .dark .dark-mode-border { border-color: #374151; }
+        .dark .dark-mode-input { background-color: #374151; color: #d1d5db; border-color: #4b5563;}
+        /* Corrige o fundo branco do autocomplete em modo escuro */
+        .dark .dark-mode-input:-webkit-autofill,
+        .dark .dark-mode-input:-webkit-autofill:hover, 
+        .dark .dark-mode-input:-webkit-autofill:focus, 
+        .dark .dark-mode-input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 30px #374151 inset !important;
+            box-shadow: 0 0 0 30px #374151 inset !important;
+            -webkit-text-fill-color: #d1d5db !important;
+        }
+        .btn-add { background-color: #FF69B4; }
+        .btn-add:hover { background-color: #db5c9a; }
+        .table-header { background-color: #eef2ff; }
+        .dark .table-header { background-color: #1e293b; }
+        .date-input-container { position: relative; }
+        .date-input-container input[type="text"]::-webkit-calendar-picker-indicator { display: none; -webkit-appearance: none; }
+        .proxy-badge {
+            background-color: #6366f1; color: white;
+            font-size: 0.7rem; padding: 2px 6px; border-radius: 10px;
+            margin-left: 8px; font-weight: 500;
+        }
+        /* Estilos do Toggle Switch */
+        .switch { position: relative; display: inline-block; width: 50px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px;}
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%;}
+        input:checked + .slider { background-color: #FF69B4; }
+        input:checked + .slider:before { transform: translateX(26px); }
+    </style>
+</head>
+<body class="dark-mode-bg">
+    <div id="app" class="min-h-screen">
+        <!-- Cabeçalho -->
+        <header class="bg-white dark-mode-card shadow-md">
+             <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex-shrink-0">
+                         <h1 class="text-2xl font-bold" style="color: #FF69B4;">Controle da Kakau</h1>
+                    </div>
+                    <div class="hidden md:block">
+                        <div class="ml-10 flex items-baseline space-x-4">
+                            <a href="index.html" class="text-gray-500 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Dashboard</a>
+                            <a href="gui.html" class="text-gray-500 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Gui</a>
+                            <a href="kakau.html" class="bg-pink-500 text-white px-3 py-2 rounded-md text-sm font-medium">Kakau</a>
+                            <a href="historico.html" class="text-gray-500 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Histórico</a>
+                        </div>
+                    </div>
+                     <button id="darkModeToggle" class="p-2 rounded-md text-gray-500 hover:text-white hover:bg-gray-700">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+        <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Botão Adicionar Despesa -->
+            <div class="mb-6 text-right">
+                <button id="toggleFormBtn" class="btn-add text-white font-bold py-2 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-2 ml-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                    <span>Adicionar Despesa</span>
+                </button>
+            </div>
+
+            <!-- Formulário de Despesa -->
+            <div id="despesaFormContainer" class="bg-white dark-mode-card p-6 rounded-lg shadow-md mb-8 hidden">
+                <form id="despesaForm">
+                    <input type="hidden" id="despesaId">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Linha 1 -->
+                        <div>
+                            <label for="descricao" class="block text-sm font-medium text-gray-700 dark-mode-text">Descrição</label>
+                            <input type="text" id="descricao" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm" required>
+                        </div>
+                         <div>
+                            <label for="owner" class="block text-sm font-medium text-gray-700 dark-mode-text">Dono do Gasto</label>
+                            <input type="text" id="owner" list="owners-list" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm" required>
+                            <datalist id="owners-list"></datalist>
+                        </div>
+                        <div class="flex items-center mt-6">
+                            <label for="proxy_on_card" class="text-sm font-medium text-gray-700 dark-mode-text mr-3">Compra no meu cartão para outro?</label>
+                            <label class="switch">
+                                <input type="checkbox" id="proxy_on_card">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <!-- Linha 2 -->
+                        <div>
+                            <label for="categoria" class="block text-sm font-medium text-gray-700 dark-mode-text">Categoria</label>
+                            <select id="categoria" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm"></select>
+                            <input type="text" id="novaCategoriaInput" placeholder="Nome da Nova Categoria" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm hidden">
+                        </div>
+                        <div>
+                            <label for="beneficiary" class="block text-sm font-medium text-gray-700 dark-mode-text">Pago Para (Beneficiário)</label>
+                            <input type="text" id="beneficiary" list="beneficiary-list" placeholder="Ex: Shopee, Mãe" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm" required>
+                            <datalist id="beneficiary-list"></datalist>
+                        </div>
+                        <div>
+                            <label for="method" class="block text-sm font-medium text-gray-700 dark-mode-text">Método de Pagamento</label>
+                            <select id="method" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm" required>
+                                <option value="">Selecione...</option>
+                                <option>Cartão de Crédito</option>
+                                <option>Débito</option>
+                                <option>Pix</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Linha 3 -->
+                        <div>
+                            <label for="tipo" class="block text-sm font-medium text-gray-700 dark-mode-text">Tipo</label>
+                            <select id="tipo" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm">
+                                <option>Fixa</option> <option>Dívida</option> <option>Esporádica</option>
+                            </select>
+                        </div>
+                        <div class="date-input-container">
+                            <label for="data" class="block text-sm font-medium text-gray-700 dark-mode-text">Data da 1ª Parcela</label>
+                            <input type="text" id="data" placeholder="dd/mm/aaaa" maxlength="10" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm" required>
+                        </div>
+                         <div>
+                            <label for="numParcelas" class="block text-sm font-medium text-gray-700 dark-mode-text">Nº de Parcelas</label>
+                            <input type="number" id="numParcelas" value="1" min="1" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm">
+                        </div>
+                        
+                        <!-- Linha 4 -->
+                        <div>
+                            <label for="valorParcela" class="block text-sm font-medium text-gray-700 dark-mode-text">Valor da Parcela</label>
+                            <input type="number" step="0.01" id="valorParcela" placeholder="0.00" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm">
+                        </div>
+                        <div>
+                            <label for="valorTotal" class="block text-sm font-medium text-gray-700 dark-mode-text">Valor Total</label>
+                            <input type="number" step="0.01" id="valorTotal" placeholder="0.00" class="mt-2 block w-full dark-mode-input rounded-md shadow-sm">
+                        </div>
+                    </div>
+                    <!-- Pagadores -->
+                    <div id="pagadoresContainer" class="mt-8 border-t dark-mode-border pt-6">
+                        <h3 class="text-lg font-medium dark-mode-text mb-4">Quem vai pagar esta parcela?</h3>
+                        <datalist id="payers-list"></datalist>
+                    </div>
+                    <button type="button" id="addPagadorBtn" class="mt-2 text-sm text-pink-500 hover:text-pink-700">+ Adicionar outro pagante</button>
+                    <div id="saldoRestanteContainer" class="mt-4 text-sm text-gray-600 dark-mode-text hidden">
+                        Saldo restante: <span id="saldoRestante" class="font-bold">R$ 0,00</span>
+                    </div>
+                    <!-- Ações -->
+                    <div class="mt-6 text-right">
+                        <button type="button" id="cancelarBtn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-lg">Cancelar</button>
+                        <button type="submit" class="btn-add text-white font-bold py-2 px-4 rounded-lg ml-2">Salvar Despesa</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Filtros e Tabela -->
+            <div class="bg-white dark-mode-card p-4 rounded-lg shadow-md mb-6 flex flex-wrap items-center gap-4">
+                 <select id="filtroMes" class="bg-gray-200 dark:bg-gray-700 border-none rounded-md p-2 text-sm font-medium dark-mode-text"></select>
+                 <select id="filtroCategoria" class="bg-gray-200 dark:bg-gray-700 border-none rounded-md p-2 text-sm font-medium dark-mode-text"></select>
+                 <select id="filtroOwner" class="bg-gray-200 dark:bg-gray-700 border-none rounded-md p-2 text-sm font-medium dark-mode-text"></select>
+                 <select id="filtroHolder" class="bg-gray-200 dark:bg-gray-700 border-none rounded-md p-2 text-sm font-medium dark-mode-text"></select>
+                 <select id="filtroStatus" class="bg-gray-200 dark:bg-gray-700 border-none rounded-md p-2 text-sm font-medium dark-mode-text">
+                    <option value="todos">Todos os Status</option> <option value="pago">Pago</option> <option value="pendente">Pendente</option>
+                </select>
+                <div class="flex items-center">
+                    <label for="filtroProxy" class="text-sm font-medium text-gray-700 dark-mode-text mr-2">Apenas Proxy?</label>
+                    <label class="switch" style="width: 40px; height: 20px;">
+                        <input type="checkbox" id="filtroProxy">
+                        <span class="slider" style="--slider-before-height: 12px; --slider-before-width: 12px; --slider-translate-x: 20px;"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="bg-white dark-mode-card rounded-lg shadow-md overflow-x-auto">
+                <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                    <thead class="text-xs text-gray-700 uppercase table-header dark:text-gray-400">
+                        <tr>
+                            <th scope="col" class="px-6 py-3">Descrição</th>
+                            <th scope="col" class="px-6 py-3">Categoria</th>
+                            <th scope="col" class="px-6 py-3">Dono</th>
+                            <th scope="col" class="px-6 py-3">Portador</th>
+                            <th scope="col" class="px-6 py-3">Pago Para</th>
+                            <th scope="col" class="px-6 py-3">Método</th>
+                            <th scope="col" class="px-6 py-3">Parcela</th>
+                            <th scope="col" class="px-6 py-3">Sua Parte</th>
+                            <th scope="col" class="px-6 py-3">Status (Sua Parte)</th>
+                            <th scope="col" class="px-6 py-3 text-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="despesasTableBody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const USER = 'Kakau';
+    const DB_KEY = 'despesas_v6';
+
+    // --- Migração de Dados ---
+    function migrateData() {
+        let despesas = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+        const precisaMigracao = despesas.some(d => d.payers && d.payers.some(p => typeof p.pago === 'undefined'));
+
+        if (precisaMigracao) {
+            console.log("Iniciando migração de dados para v6 (status de pagador individual)...");
+            despesas.forEach(d => {
+                const isOverallPaid = d.status === 'Pago'; // Compatibilidade com versão antiga
+                d.payers.forEach(p => {
+                    if (typeof p.pago === 'undefined') {
+                        p.pago = isOverallPaid;
+                    }
+                });
+            });
+            saveDespesas(despesas);
+            console.log("Migração v6 concluída.");
+        }
+    }
+    migrateData();
+
+    // --- Seletores de Elementos ---
+    const toggleFormBtn = document.getElementById('toggleFormBtn');
+    const despesaFormContainer = document.getElementById('despesaFormContainer');
+    const despesaForm = document.getElementById('despesaForm');
+    const cancelarBtn = document.getElementById('cancelarBtn');
+    const addPagadorBtn = document.getElementById('addPagadorBtn');
+    const valorParcelaInput = document.getElementById('valorParcela');
+    const valorTotalInput = document.getElementById('valorTotal');
+    const numParcelasInput = document.getElementById('numParcelas');
+    const dataInput = document.getElementById('data');
+    const ownerInput = document.getElementById('owner');
+    const proxyToggle = document.getElementById('proxy_on_card');
+    const categoriaSelect = document.getElementById('categoria');
+    const novaCategoriaInput = document.getElementById('novaCategoriaInput');
+    const darkModeToggle = document.getElementById('darkModeToggle');
+    const html = document.documentElement;
+
+    // --- Modo Escuro ---
+    if (localStorage.getItem('darkMode') === 'enabled') html.classList.add('dark');
+    darkModeToggle.addEventListener('click', () => {
+        html.classList.toggle('dark');
+        localStorage.setItem('darkMode', html.classList.contains('dark') ? 'enabled' : 'disabled');
+    });
+
+    // --- Controles do Formulário ---
+    toggleFormBtn.addEventListener('click', () => { resetForm(); despesaFormContainer.classList.toggle('hidden'); });
+    cancelarBtn.addEventListener('click', () => despesaFormContainer.classList.add('hidden'));
+
+    dataInput.addEventListener('input', (e) => {
+        let v = e.target.value.replace(/\D/g, '');
+        if (v.length > 2) v = `${v.slice(0, 2)}/${v.slice(2)}`;
+        if (v.length > 5) v = `${v.slice(0, 5)}/${v.slice(5, 9)}`;
+        e.target.value = v;
+    });
+    
+    // --- Lógica de Parcelas ---
+    const calcularTotal = () => valorTotalInput.value = (parseFloat(valorParcelaInput.value || 0) * parseInt(numParcelasInput.value || 1)).toFixed(2);
+    const calcularParcela = () => valorParcelaInput.value = (parseFloat(valorTotalInput.value || 0) / parseInt(numParcelasInput.value || 1)).toFixed(2);
+    valorParcelaInput.addEventListener('input', calcularTotal);
+    valorTotalInput.addEventListener('input', calcularParcela);
+    numParcelasInput.addEventListener('input', () => document.activeElement === valorTotalInput ? calcularParcela() : calcularTotal());
+
+    proxyToggle.addEventListener('change', () => {
+        if (proxyToggle.checked) {
+            ownerInput.value = '';
+            ownerInput.placeholder = 'Gasto de outra pessoa';
+        } else {
+            ownerInput.value = USER;
+        }
+    });
+
+    categoriaSelect.addEventListener('change', () => {
+        novaCategoriaInput.classList.toggle('hidden', categoriaSelect.value !== '--nova--');
+    });
+
+    // --- Gerenciamento de Pagadores ---
+    addPagadorBtn.addEventListener('click', () => addPayerField());
+
+    function addPayerField(nome = '', valor = '', pago = false) {
+        const container = document.getElementById('pagadoresContainer');
+        const div = document.createElement('div');
+        div.className = 'flex items-center gap-4 mb-2 payer-field';
+        div.innerHTML = `
+            <input type="text" value="${nome}" placeholder="Nome do Pagante" class="flex-grow dark-mode-input rounded-md shadow-sm" list="payers-list" data-pago="${pago}">
+            <input type="number" step="0.01" value="${valor}" placeholder="Valor" class="w-1/3 dark-mode-input rounded-md shadow-sm">
+            <button type="button" class="text-red-500 hover:text-red-700" onclick="this.parentElement.remove(); updatePayersState();">X</button>
+        `;
+        container.appendChild(div);
+        updatePayersState();
+    }
+    
+    function updatePayersState() {
+        const fields = document.querySelectorAll('.payer-field');
+        const saldoContainer = document.getElementById('saldoRestanteContainer');
+        
+        fields.forEach(field => field.querySelector('button').classList.toggle('invisible', fields.length === 1));
+        fields.forEach(field => field.querySelector('input[type="number"]').removeEventListener('input', handlePayerValueChange));
+
+        if (fields.length === 1) {
+            const valorInput = fields[0].querySelector('input[type="number"]');
+            valorInput.value = parseFloat(valorParcelaInput.value || 0).toFixed(2);
+            valorInput.setAttribute('readonly', true);
+            saldoContainer.classList.add('hidden');
+        } else {
+            fields.forEach(field => {
+                const valorInput = field.querySelector('input[type="number"]');
+                valorInput.removeAttribute('readonly');
+                valorInput.addEventListener('input', handlePayerValueChange);
+            });
+            saldoContainer.classList.toggle('hidden', fields.length <= 2);
+            if (fields.length > 2) updateRemainingBalance();
+        }
+    }
+
+    function handlePayerValueChange(e) {
+        const fields = document.querySelectorAll('.payer-field');
+        if (fields.length === 2) {
+            const valorParcela = parseFloat(valorParcelaInput.value) || 0;
+            const currentInput = e.target;
+            const otherInput = Array.from(fields).find(f => f.querySelector('input[type="number"]') !== currentInput).querySelector('input[type="number"]');
+            otherInput.value = (valorParcela - (parseFloat(currentInput.value) || 0)).toFixed(2);
+        } else if (fields.length > 2) {
+            updateRemainingBalance();
+        }
+    }
+
+    function updateRemainingBalance() {
+        const valorParcela = parseFloat(valorParcelaInput.value) || 0;
+        let somaAtual = 0;
+        document.querySelectorAll('.payer-field input[type="number"]').forEach(input => somaAtual += parseFloat(input.value) || 0);
+        document.getElementById('saldoRestante').textContent = (valorParcela - somaAtual).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+    
+    [valorParcelaInput, numParcelasInput].forEach(el => el.addEventListener('input', updatePayersState));
+
+    function resetForm() {
+        despesaForm.reset();
+        document.getElementById('despesaId').value = '';
+        document.querySelectorAll('.payer-field').forEach(el => el.remove());
+        ownerInput.value = USER;
+        addPayerField(USER, '');
+        novaCategoriaInput.classList.add('hidden');
+        categoriaSelect.value = '';
+    }
+
+    // --- CRUD e Persistência ---
+    const getDespesas = () => JSON.parse(localStorage.getItem(DB_KEY)) || [];
+    const saveDespesas = (despesas) => localStorage.setItem(DB_KEY, JSON.stringify(despesas));
+
+    despesaForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        const despesaId = document.getElementById('despesaId').value;
+        const groupId = despesaId ? getDespesas().find(d => d.groupId === despesaId).groupId : `grp_${Date.now()}`;
+        const existingInstallments = despesaId ? getDespesas().filter(d => d.groupId === groupId) : [];
+
+        const [dia, mes, ano] = dataInput.value.split('/');
+        const dataPrimeiraParcela = new Date(`${ano}-${mes}-${dia}T00:00:00`);
+        const numParcelas = parseInt(numParcelasInput.value);
+        const valorParcela = parseFloat(valorParcelaInput.value);
+        
+        let categoriaValue = categoriaSelect.value;
+        if (categoriaValue === '--nova--') {
+            categoriaValue = novaCategoriaInput.value.trim();
+        }
+        if (!categoriaValue) {
+            alert('Por favor, selecione ou crie uma categoria.');
+            return;
+        }
+
+        const formPayers = Array.from(document.querySelectorAll('.payer-field')).map(field => ({
+            nome: field.querySelector('input[type="text"]').value.trim(),
+            valor: parseFloat(field.querySelector('input[type="number"]').value) || 0,
+            pago: field.querySelector('input[type="text"]').dataset.pago === 'true'
+        })).filter(p => p.nome);
+
+        if (formPayers.length > 1) {
+            const somaPayers = formPayers.reduce((acc, p) => acc + p.valor, 0);
+            if (Math.abs(somaPayers - valorParcela) > 0.01) {
+                alert('A soma dos valores dos pagantes deve ser igual ao Valor da Parcela.');
+                return;
+            }
+        } else if (formPayers.length === 1) {
+            formPayers[0].valor = valorParcela;
+        }
+
+        let despesas = getDespesas().filter(d => d.groupId !== groupId);
+
+        const owner = ownerInput.value.trim();
+        const isProxy = proxyToggle.checked;
+        const holder = isProxy ? USER : owner;
+
+        for (let i = 0; i < numParcelas; i++) {
+            const dataParcela = new Date(dataPrimeiraParcela);
+            dataParcela.setMonth(dataPrimeiraParcela.getMonth() + i);
+            
+            const existingParcel = existingInstallments.find(p => p.parcelaAtual === i + 1);
+            const payers = formPayers.map(fp => {
+                const existingPayer = existingParcel?.payers.find(ep => ep.nome === fp.nome);
+                return { ...fp, pago: existingPayer ? existingPayer.pago : false };
+            });
+
+            despesas.push({
+                groupId: groupId, 
+                parcelaId: `${groupId}_${i+1}`,
+                descricao: document.getElementById('descricao').value,
+                categoria: categoriaValue,
+                beneficiary: document.getElementById('beneficiary').value,
+                method: document.getElementById('method').value,
+                tipo: document.getElementById('tipo').value,
+                owner: owner,
+                holder: holder,
+                proxy_on_card: isProxy,
+                data: dataParcela.toISOString().split('T')[0],
+                parcelaAtual: i + 1, 
+                totalParcelas: numParcelas,
+                valorParcela: valorParcela,
+                payers: payers,
+            });
+        }
+        
+        saveDespesas(despesas);
+        renderTable();
+        despesaFormContainer.classList.add('hidden');
+    });
+
+    // --- Renderização da Tabela e Filtros ---
+    function populateFilters() {
+        const despesas = getDespesas();
+        const allOwners = [...new Set(despesas.map(d => d.owner))].sort();
+        const allHolders = [...new Set(despesas.map(d => d.holder))].sort();
+        const allCategories = [...new Set(despesas.map(d => d.categoria))].sort();
+        const allBeneficiaries = [...new Set(despesas.map(d => d.beneficiary))].sort();
+        const allPayers = [...new Set(despesas.flatMap(d => d.payers.map(p => p.nome)))].sort();
+        
+        const mesesComDados = despesas.map(d => d.data.substring(0, 7));
+        const mesAtual = new Date().toISOString().substring(0, 7);
+        const todosOsMeses = [...new Set([mesAtual, ...mesesComDados])].sort().reverse();
+        
+        const populateSelect = (selectId, options, defaultLabel) => {
+            const select = document.getElementById(selectId);
+            const currentValue = select.value;
+            select.innerHTML = `<option value="todos">${defaultLabel}</option>`;
+            options.forEach(opt => select.innerHTML += `<option value="${opt}" ${opt === currentValue ? 'selected' : ''}>${opt}</option>`);
+        };
+
+        const filtroMes = document.getElementById('filtroMes');
+        const valorMesAtual = filtroMes.value || mesAtual;
+        filtroMes.innerHTML = '';
+        todosOsMeses.forEach(mes => {
+            const [ano, mesNum] = mes.split('-');
+            const nomeMes = new Date(Date.UTC(ano, mesNum - 1, 2)).toLocaleString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+            filtroMes.innerHTML += `<option value="${mes}">${nomeMes}</option>`;
+        });
+        filtroMes.value = valorMesAtual;
+        
+        populateSelect('filtroCategoria', allCategories, 'Todas as Categorias');
+        populateSelect('filtroOwner', allOwners, 'Todos os Donos');
+        populateSelect('filtroHolder', allHolders, 'Todos os Portadores');
+        
+        const valorCategoriaAtual = categoriaSelect.value;
+        categoriaSelect.innerHTML = `<option value="">Selecione uma categoria</option>`;
+        allCategories.forEach(cat => categoriaSelect.innerHTML += `<option value="${cat}">${cat}</option>`);
+        categoriaSelect.innerHTML += `<option value="--nova--" style="font-weight:bold; color:#FF69B4;">+ Adicionar Nova Categoria</option>`;
+        if(valorCategoriaAtual) categoriaSelect.value = valorCategoriaAtual;
+
+        const populateDatalist = (datalistId, options) => {
+            const datalist = document.getElementById(datalistId);
+            datalist.innerHTML = '';
+            options.forEach(opt => datalist.innerHTML += `<option value="${opt}">`);
+        };
+        
+        populateDatalist('owners-list', allOwners);
+        populateDatalist('beneficiary-list', allBeneficiaries);
+        populateDatalist('payers-list', allPayers);
+    }
+
+    function renderTable() {
+        populateFilters();
+        const filtroMes = document.getElementById('filtroMes').value;
+        const filtroCategoria = document.getElementById('filtroCategoria').value;
+        const filtroOwner = document.getElementById('filtroOwner').value;
+        const filtroHolder = document.getElementById('filtroHolder').value;
+        const filtroStatus = document.getElementById('filtroStatus').value;
+        const filtroProxy = document.getElementById('filtroProxy').checked;
+        
+        const body = document.getElementById('despesasTableBody');
+        body.innerHTML = '';
+
+        const despesasVisiveis = getDespesas()
+            .filter(d => d.owner === USER || d.payers.some(p => p.nome === USER) || d.holder === USER);
+
+        const despesasFiltradas = despesasVisiveis
+            .filter(d => {
+                const userPayer = d.payers.find(p => p.nome === USER);
+                const isPago = userPayer ? userPayer.pago : false;
+
+                return (filtroMes === 'todos' || d.data.startsWith(filtroMes)) &&
+                       (filtroCategoria === 'todos' || d.categoria === filtroCategoria) &&
+                       (filtroOwner === 'todos' || d.owner === filtroOwner) &&
+                       (filtroHolder === 'todos' || d.holder === filtroHolder) &&
+                       (filtroStatus === 'todos' || (filtroStatus === 'pago' ? isPago : !isPago)) &&
+                       (!filtroProxy || d.proxy_on_card);
+            })
+            .sort((a,b) => new Date(a.data) - new Date(b.data));
+
+        if(despesasFiltradas.length === 0) {
+            body.innerHTML = `<tr><td colspan="10" class="text-center p-6 dark-mode-text">Nenhuma despesa encontrada.</td></tr>`;
+            return;
+        }
+
+        despesasFiltradas.forEach(d => {
+            const userPayer = d.payers.find(p => p.nome === USER);
+            const suaParte = userPayer ? userPayer.valor : 0;
+            const isPago = userPayer ? userPayer.pago : false;
+            
+            let statusDisplay;
+            if (userPayer) {
+                const statusClass = isPago ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+                statusDisplay = `<span class="px-2 py-1 text-xs font-medium rounded-full ${statusClass}">${isPago ? 'Pago' : 'Pendente'}</span>`;
+            } else {
+                statusDisplay = `<span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300">Portador</span>`;
+            }
+
+            const tr = document.createElement('tr');
+            tr.className = 'bg-white border-b dark-mode-card dark-mode-border';
+            tr.innerHTML = `
+                <td class="px-6 py-4 font-medium text-gray-900 dark-mode-text">${d.descricao} ${d.proxy_on_card ? '<span class="proxy-badge">Proxy</span>' : ''}</td>
+                <td class="px-6 py-4 dark-mode-text">${d.categoria}</td>
+                <td class="px-6 py-4 dark-mode-text">${d.owner}</td>
+                <td class="px-6 py-4 dark-mode-text">${d.holder}</td>
+                <td class="px-6 py-4 dark-mode-text">${d.beneficiary}</td>
+                <td class="px-6 py-4 dark-mode-text">${d.method}</td>
+                <td class="px-6 py-4 dark-mode-text">${d.parcelaAtual}/${d.totalParcelas}</td>
+                <td class="px-6 py-4 dark-mode-text">${suaParte.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'})}</td>
+                <td class="px-6 py-4">${statusDisplay}</td>
+                <td class="px-6 py-4 text-center whitespace-nowrap">
+                    ${userPayer ? `<button onclick="togglePagamento('${d.parcelaId}')" class="text-sm font-medium ${isPago ? 'text-yellow-500' : 'text-green-500'}">Marcar como ${isPago ? 'Pendente' : 'Pago'}</button>` : ''}
+                    <button onclick="editDespesa('${d.groupId}')" class="text-blue-500 text-sm font-medium ml-4">Editar</button>
+                    <button onclick="deleteDespesa('${d.groupId}')" class="text-red-500 text-sm font-medium ml-4">Excluir</button>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+    }
+
+    // --- Ações da Tabela ---
+    document.querySelectorAll('#filtroMes, #filtroCategoria, #filtroOwner, #filtroHolder, #filtroStatus, #filtroProxy').forEach(el => {
+        el.addEventListener('change', renderTable);
+    });
+    
+    window.togglePagamento = (parcelaId) => {
+        let despesas = getDespesas();
+        const despesa = despesas.find(d => d.parcelaId === parcelaId);
+        if (despesa) {
+             const userPayer = despesa.payers.find(p => p.nome === USER);
+             if (userPayer) {
+                 userPayer.pago = !userPayer.pago;
+             }
+        }
+        saveDespesas(despesas);
+        renderTable();
+    };
+    
+    window.editDespesa = (groupId) => {
+        const primeiraParcela = getDespesas().find(d => d.groupId === groupId && d.parcelaAtual === 1);
+        if(!primeiraParcela) return;
+
+        resetForm();
+        
+        document.getElementById('despesaId').value = groupId;
+        document.getElementById('descricao').value = primeiraParcela.descricao;
+        
+        const categoriaOpcaoExiste = Array.from(categoriaSelect.options).some(opt => opt.value === primeiraParcela.categoria);
+        if (!categoriaOpcaoExiste) {
+            const novaOpcao = new Option(primeiraParcela.categoria, primeiraParcela.categoria);
+            categoriaSelect.add(novaOpcao, categoriaSelect.options[categoriaSelect.options.length - 1]);
+        }
+        categoriaSelect.value = primeiraParcela.categoria;
+        novaCategoriaInput.classList.add('hidden');
+
+        document.getElementById('beneficiary').value = primeiraParcela.beneficiary;
+        document.getElementById('method').value = primeiraParcela.method;
+        document.getElementById('tipo').value = primeiraParcela.tipo;
+        document.getElementById('owner').value = primeiraParcela.owner;
+        document.getElementById('proxy_on_card').checked = primeiraParcela.proxy_on_card;
+        const [ano, mes, dia] = primeiraParcela.data.split('-');
+        dataInput.value = `${dia}/${mes}/${ano}`;
+        valorParcelaInput.value = primeiraParcela.valorParcela.toFixed(2);
+        valorTotalInput.value = (primeiraParcela.valorParcela * primeiraParcela.totalParcelas).toFixed(2);
+        numParcelasInput.value = primeiraParcela.totalParcelas;
+
+        document.querySelectorAll('.payer-field').forEach(el => el.remove());
+        primeiraParcela.payers.forEach(p => addPayerField(p.nome, p.valor.toFixed(2), p.pago));
+
+        despesaFormContainer.classList.remove('hidden');
+        window.scrollTo(0,0);
+    };
+    
+    window.deleteDespesa = (groupId) => {
+        if (confirm('Tem certeza que deseja excluir todas as parcelas desta despesa?')) {
+            saveDespesas(getDespesas().filter(d => d.groupId !== groupId));
+            renderTable();
+        }
+    };
+    
+    // --- Inicialização com Mês Atual ---
+    const popularFiltroMesInicial = () => {
+        const filtroMes = document.getElementById('filtroMes');
+        const despesas = getDespesas();
+        
+        const mesAtual = new Date().toISOString().substring(0, 7);
+        const mesesComDados = despesas.map(d => d.data.substring(0, 7));
+        const todosOsMeses = [...new Set([mesAtual, ...mesesComDados])].sort().reverse();
+        
+        filtroMes.innerHTML = '';
+        todosOsMeses.forEach(mes => {
+            const [ano, mesNum] = mes.split('-');
+            const nomeMes = new Date(Date.UTC(ano, mesNum - 1, 2)).toLocaleString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+            filtroMes.innerHTML += `<option value="${mes}">${nomeMes}</option>`;
+        });
+        filtroMes.value = mesAtual;
+    };
+
+    popularFiltroMesInicial();
+    renderTable();
+});
+</script>
+</body>
+</html>
+
